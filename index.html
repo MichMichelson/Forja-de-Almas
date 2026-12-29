@@ -44,12 +44,7 @@
   .slot-van { grid-column: 2; grid-row: 1; }
   .slot-ret-l { grid-column: 1; grid-row: 1; }
   .slot-ret-r { grid-column: 3; grid-row: 1; }
-  @media (max-width: 640px) {
-    .heroes-triangle { grid-template-columns: 1fr; }
-    .slot-van, .slot-ret-l, .slot-ret-r { grid-column: 1; }
-  }
-
-  .card { background: var(--card); border: 2px solid var(--border); border-radius: 6px; padding: 5px; position: relative; transition: 0.2s; }
+   .card { background: var(--card); border: 2px solid var(--border); border-radius: 6px; padding: 5px; position: relative; transition: 0.2s; }
     .enemy-card { width: 215px; cursor: pointer; }
   .enemy-card:hover { border-color: var(--red); }
   .enemy-card.selected { border-color: var(--gold); box-shadow: 0 0 8px rgba(234,179,8,0.4); }
