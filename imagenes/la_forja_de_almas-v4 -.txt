@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>La Forja de Almas v4</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --panel: #181c26;
+    --card: #212736;
+    --border: #333c52;
+    --gold: #eab308;
+    --blue: #38bdf8;
+    --purple: #a855f7;
+    --red: #ef4444;
+    --green: #22c55e;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+  body { background: var(--bg); color: var(--text); padding: 12px; max-width: 1150px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; background: var(--panel); padding: 10px 16px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 12px; gap: 10px; }
+  h1 { font-size: 1.25rem; color: var(--gold); letter-spacing: 0.5px; }
+  .xp-box { flex: 1; min-width: 240px; max-width: 420px; }
+  .xp-info { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: 4px; font-weight: 600; }
+  .bar-bg { background: #0a0c10; height: 12px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+  .bar-fill { height: 100%; transition: width 0.3s; }
+  .xp-fill { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
+  .hp-fill { background: var(--green); }
+  .res-fill { background: var(--blue); }
+  .shield-fill { background: #cbd5e1; }
+  .status-pills { display: flex; gap: 8px; font-size: 0.85rem; }
+  .pill { background: var(--card); padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border); }
+
+  .board { display: grid; grid-template-columns: 1fr 300px; gap: 12px; }
+  @media (max-width: 860px) { .board { grid-template-columns: 1fr; } }
+
+  .zone { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+  .zone-title { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 10px; display: flex; justify-content: space-between; }
+
+  .enemies-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; min-height: 190px; }
+  .heroes-triangle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; align-items: start; }
+  .slot-van { grid-column: 2; transform: translateY(-6px); }
+  .slot-ret-l { grid-column: 1; margin-top: 24px; }
+  .slot-ret-r { grid-column: 3; margin-top: 24px; }
+  @media (max-width: 640px) {
+    .heroes-triangle { grid-template-columns: 1fr; }
+    .slot-van, .slot-ret-l, .slot-ret-r { grid-column: 1; margin-top: 0; transform: none; }
+  }
+
+  .card { background: var(--card); border: 2px solid var(--border); border-radius: 10px; padding: 10px; position: relative; transition: 0.2s; }
+  .enemy-card { width: 205px; cursor: pointer; }
+  .enemy-card:hover { border-color: var(--red); transform: translateY(-2px); }
+  .enemy-card.selected { border-color: var(--gold); box-shadow: 0 0 12px rgba(234,179,8,0.35); }
+  .hero-card.vanguard { border-color: var(--gold); }
+  .hero-card.dead { opacity: 0.45; filter: grayscale(1); }
+
+  .art-box { width: 100%; height: 125px; background: #11151f; border-radius: 6px; margin-bottom: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative; border: 1px solid #2a3244; }
+  .art-box img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
+  .art-fallback { font-size: 2.3rem; }
+  .upload-btn { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.75); color: #fff; border: 1px solid #555; border-radius: 4px; font-size: 0.68rem; padding: 2px 5px; cursor: pointer; }
+
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .card-name { font-weight: 700; font-size: 0.92rem; }
+  .badge { font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; background: #334155; }
+  .badge-van { background: var(--gold); color: #000; }
+  .badge-boss { background: var(--red); color: #fff; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; font-size: 0.75rem; text-align: center; background: #141822; padding: 5px; border-radius: 6px; margin: 6px 0; }
+  .mini-bar { margin-bottom: 5px; }
+  .mini-label { display: flex; justify-content: space-between; font-size: 0.72rem; margin-bottom: 2px; }
+
+  .equip-slots { display: flex; flex-direction: column; gap: 3px; font-size: 0.72rem; margin: 6px 0; }
+  .eq-slot { background: #131722; padding: 4px 6px; border-radius: 4px; border: 1px dashed #3b455e; display: flex; justify-content: space-between; }
+  .r-comun { color: #e2e8f0; border-color: #64748b; }
+  .r-raro { color: #38bdf8; border-color: #0284c7; }
+  .r-legendario { color: #fb923c; border-color: #ea580c; }
+
+  .actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+  button { background: #2d364c; color: #fff; border: 1px solid #475569; padding: 5px 8px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; font-weight: 600; }
+  button:hover:not(:disabled) { background: #3b4763; border-color: var(--gold); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: #ca8a04; color: #000; border-color: #eab308; }
+  .btn-primary:hover:not(:disabled) { background: #eab308; }
+  .btn-danger { background: #991b1b; border-color: #dc2626; }
+
+  .hand-row { display: flex; gap: 8px; flex-wrap: wrap; min-height: 115px; }
+  .skill-card { width: 165px; background: #1e2433; border: 1px solid #3f4b66; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; }
+  .skill-card.item-card { border-color: var(--green); }
+  .skill-top { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; }
+  .skill-desc { color: var(--muted); font-size: 0.72rem; margin-bottom: 6px; line-height: 1.25; }
+
+  .log-box { background: #0b0e14; border: 1px solid var(--border); border-radius: 8px; padding: 10px; height: 460px; overflow-y: auto; font-size: 0.78rem; line-height: 1.4; }
+  .log-entry { margin-bottom: 6px; padding-bottom: 5px; border-bottom: 1px solid #1a202e; }
+  .l-gold { color: var(--gold); }
+  .l-red { color: #f87171; }
+  .l-green { color: #4ade80; }
+  .l-blue { color: #38bdf8; }
+  .l-purple { color: #c084fc; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.82); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+  .modal.active { display: flex; }
+  .modal-box { background: var(--panel); border: 2px solid var(--gold); border-radius: 12px; padding: 18px; max-width: 480px; width: 100%; }
+  .modal-box h2 { color: var(--gold); margin-bottom: 8px; font-size: 1.15rem; }
+  .loot-item { background: var(--card); border: 1px solid var(--border); padding: 10px; border-radius: 8px; margin: 10px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚔️ LA FORJA DE ALMAS <span style="font-size:0.75rem;color:var(--muted)">v4 Digital</span></h1>
+  </div>
+  <div class="xp-box">
+    <div class="xp-info">
+      <span id="lvl-label">Nivel 1</span>
+      <span id="xp-label">0 / 50 XP</span>
+    </div>
+    <div class="bar-bg"><div id="xp-bar" class="bar-fill xp-fill" style="width:0%"></div></div>
+  </div>
+  <div class="status-pills">
+    <div class="pill">Ronda: <strong id="round-num">1</strong></div>
+    <div class="pill">Sala: <strong id="wave-num">1</strong></div>
+    <button class="btn-primary" id="end-turn-btn" onclick="endHeroTurn()">Terminar Turno ➔</button>
+  </div>
+</header>
+
+<div class="board">
+  <div>
+    <div class="zone">
+      <div class="zone-title">
+        <span>💀 Enemigos Activos (Máx. 3 — Clic para seleccionar objetivo)</span>
+        <span id="wave-stage">Nivel 1: Básicos</span>
+      </div>
+      <div class="enemies-row" id="enemies-container"></div>
+    </div>
+
+    <div class="zone">
+      <div class="zone-title">
+        <span>🛡️ Formación de Héroes (1 Vanguardia al centro / 2 Retaguardia atrás)</span>
+        <span style="color:var(--gold)">Relevo = Ambos pierden acción</span>
+      </div>
+      <div class="heroes-triangle" id="heroes-container"></div>
+    </div>
+
+    <div class="zone">
+      <div class="zone-title">
+        <span>🃏 Mano Compartida (<span id="hand-count">0</span>/7) — Mazo: <span id="deck-count">0</span></span>
+        <span>Descartar = +1 Recurso a un héroe</span>
+      </div>
+      <div class="hand-row" id="hand-container"></div>
+    </div>
+  </div>
+
+  <div class="zone" style="margin-bottom:0">
+    <div class="zone-title"><span>📜 Registro de Combate y Dados</span><button onclick="resetGame()" style="padding:2px 6px;font-size:0.68rem">Reiniciar</button></div>
+    <div class="log-box" id="combat-log"></div>
+  </div>
+</div>
+
+<div class="modal" id="loot-modal">
+  <div class="modal-box">
+    <h2 id="loot-title">🎁 Fase de Botín (Tirada 1d20)</h2>
+    <p id="loot-roll-text" style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;"></p>
+    <div id="loot-cards-area"></div>
+    <div style="text-align:right;margin-top:12px;">
+      <button class="btn-primary" onclick="closeLootAndNextWave()">Siguiente Oleada ➔</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const XP_TABLE = [0, 50, 120, 220, 350, 9999];
+
+const HERO_TEMPLATES = [
+  { id: 'caballero', name: 'Caballero', imgBase: 'caballero', icon: '🛡️', maxHp: 18, hp: 18, armor: 2, atk: 2, resName: 'Ira', res: 0, maxRes: 5, range: 'melee', pos: 'vanguard' },
+  { id: 'cazadora', name: 'Cazadora', imgBase: 'cazadora', icon: '🏹', maxHp: 14, hp: 14, armor: 1, atk: 2, resName: 'Energía', res: 4, maxRes: 4, range: 'ranged', pos: 'rearguard-l' },
+  { id: 'maga', name: 'Maga', imgBase: 'maga', icon: '🔮', maxHp: 12, hp: 12, armor: 0, atk: 1, resName: 'Maná', res: 5, maxRes: 5, range: 'magic', pos: 'rearguard-r' }
+];
+
+const SKILL_POOL = [
+  { name: 'Golpe Heroico', cls: 'caballero', cost: 2, desc: 'Ataque físico (Atk + 1d6 + 2) al objetivo.' },
+  { name: '¡Detrás de mí!', cls: 'caballero', cost: 2, desc: 'Gana 2 Escudo y provoca el próximo golpe enemigo.' },
+  { name: 'Disparo Doble', cls: 'cazadora', cost: 3, desc: 'Ataque normal (Atk + 1d6) + flecha fija de 2 daño físico.' },
+  { name: 'Trampa de Espinas', cls: 'cazadora', cost: 2, desc: 'El próximo enemigo que ataque recibe 3 daño y pierde su turno.' },
+  { name: 'Descarga Arcana', cls: 'maga', cost: 3, desc: 'Inflige 3 de daño mágico fijo (ignora armadura).' },
+  { name: 'Escudo de Inmunidad', cls: 'maga', cost: 3, desc: 'Otorga 4 de Escudo a un héroe hasta la próxima ronda.' }
+];
+
+const BESTIARY = {
+  1: [
+    { name: 'Caballero No-Muerto', imgBase: 'enemigo_caballero', icon: '💀', hp: 8, armor: 2, atk: 1, type: 'melee', xp: 10 },
+    { name: 'Cazador No-Muerto', imgBase: 'enemigo_cazador', icon: '🏹', hp: 5, armor: 0, atk: 1, type: 'ranged', xp: 10 },
+    { name: 'Mago No-Muerto', imgBase: 'enemigo_mago', icon: '🧙‍♂️', hp: 5, armor: 0, atk: 1, type: 'magic', xp: 10 },
+    { name: 'Pícaro No-Muerto', imgBase: 'enemigo_picaro', icon: '🗡️', hp: 6, armor: 0, atk: 2, type: 'melee', xp: 10 }
+  ],
+  2: [
+    { name: 'Acólito Caballero No-Muerto', imgBase: 'acolito_caballero', icon: '🛡️', hp: 11, armor: 2, atk: 2, type: 'melee', xp: 20 },
+    { name: 'Acólito Cazador No-Muerto', imgBase: 'acolito_cazador', icon: '🏹', hp: 8, armor: 1, atk: 2, type: 'ranged', xp: 20 },
+    { name: 'Acólito Mago No-Muerto', imgBase: 'acolito_mago', icon: '🔮', hp: 7, armor: 0, atk: 2, type: 'magic', xp: 20 },
+    { name: 'Acólito Pícaro No-Muerto', imgBase: 'acolito_picaro', icon: '🗡️', hp: 9, armor: 1, atk: 3, type: 'melee', xp: 20 }
+  ],
+  3: [
+    { name: 'Campeón Caballero No-Muerto', imgBase: 'campeon_caballero', icon: '⚔️', hp: 15, armor: 3, atk: 3, type: 'melee', xp: 35 },
+    { name: 'Campeón Cazador No-Muerto', imgBase: 'campeon_cazador', icon: '🎯', hp: 11, armor: 1, atk: 3, type: 'ranged', xp: 35, pierce: 1 },
+    { name: 'Campeón Mago No-Muerto', imgBase: 'campeon_mago', icon: '🔥', hp: 10, armor: 1, atk: 3, type: 'magic', xp: 35 },
+    { name: 'Campeón Pícaro No-Muerto', imgBase: 'campeon_picaro', icon: '💀', hp: 12, armor: 1, atk: 4, type: 'melee', xp: 35 }
+  ],
+  subboss: { name: 'Vladimir, Señor Nigromante', imgBase: 'vladimir', icon: '🧛‍♂️', hp: 50, armor: 5, atk: 2, type: 'magic', xp: 60, isBoss: true, special: 'vladimir' },
+  boss: { name: 'Sir Lanix, el Devorador de Almas', imgBase: 'sir_lanix', icon: '👑', hp: 80, armor: 6, atk: 3, type: 'melee', xp: 150, isBoss: true, special: 'lanix', phase2Triggered: false }
+};
+
+const LOOT_DB = {
+  comun: [
+    { name: 'Poción de Vida Menor', rarity: 'comun', slot: 'consumable', cls: 'all', desc: 'Recupera 4 PV a un héroe.', effect: { heal: 4 } },
+    { name: 'Poción de Recurso', rarity: 'comun', slot: 'consumable', cls: 'all', desc: 'Recupera +2 de recurso a un héroe.', effect: { res: 2 } },
+    { name: 'Runa de Daño Menor', rarity: 'comun', slot: 'consumable', cls: 'all', desc: '+2 de daño al próximo ataque/hechizo.', effect: { buffDmg: 2 } },
+    { name: 'Placas de Recurso (Común)', rarity: 'comun', slot: 'armor', cls: 'caballero', desc: '+1 Ira Máx y +1 Ira al iniciar oleada.', stats: { maxRes: 1, startIra: 1 } },
+    { name: 'Placas de Daño (Común)', rarity: 'comun', slot: 'armor', cls: 'caballero', desc: '+1 Ataque Base.', stats: { atk: 1 } },
+    { name: 'Placas de Vida (Común)', rarity: 'comun', slot: 'armor', cls: 'caballero', desc: '+3 PV Máximos.', stats: { maxHp: 3 } },
+    { name: 'Cuero de Recurso (Común)', rarity: 'comun', slot: 'armor', cls: 'cazadora', desc: '+1 Energía Máx y +1 regen Energía.', stats: { maxRes: 1, regenRes: 1 } },
+    { name: 'Cuero de Daño (Común)', rarity: 'comun', slot: 'armor', cls: 'cazadora', desc: '+1 Ataque Base.', stats: { atk: 1 } },
+    { name: 'Cuero de Vida (Común)', rarity: 'comun', slot: 'armor', cls: 'cazadora', desc: '+3 PV Máximos.', stats: { maxHp: 3 } },
+    { name: 'Tela de Recurso (Común)', rarity: 'comun', slot: 'armor', cls: 'maga', desc: '+1 Maná Máximo.', stats: { maxRes: 1 } },
+    { name: 'Tela de Daño (Común)', rarity: 'comun', slot: 'armor', cls: 'maga', desc: '+1 daño en hechizos.', stats: { spellDmg: 1 } },
+    { name: 'Tela de Vida (Común)', rarity: 'comun', slot: 'armor', cls: 'maga', desc: '+3 PV Máximos.', stats: { maxHp: 3 } },
+    { name: 'Espada Común', rarity: 'comun', slot: 'weapon', cls: 'caballero', desc: '+1 Ataque Base.', stats: { atk: 1 } },
+    { name: 'Arco Común', rarity: 'comun', slot: 'weapon', cls: 'cazadora', desc: '+1 Ataque Base.', stats: { atk: 1 } },
+    { name: 'Báculo Común', rarity: 'comun', slot: 'weapon', cls: 'maga', desc: '+1 Ataque y +1 daño hechizos.', stats: { atk: 1, spellDmg: 1 } }
+  ],
+  raro: [
+    { name: 'Poción de Vida Superior', rarity: 'raro', slot: 'consumable', cls: 'all', desc: 'Recupera 7 PV a un héroe.', effect: { heal: 7 } },
+    { name: 'Poción de Recurso Superior', rarity: 'raro', slot: 'consumable', cls: 'all', desc: 'Recupera +4 de recurso.', effect: { res: 4 } },
+    { name: 'Pergamino de Escudo', rarity: 'raro', slot: 'consumable', cls: 'all', desc: 'Otorga 4 de Escudo a un héroe.', effect: { shield: 4 } },
+    { name: 'Placas de Recurso (Rara)', rarity: 'raro', slot: 'armor', cls: 'caballero', desc: '+2 Ira Máx y +1 Ira por ronda.', stats: { maxRes: 2, regenRes: 1 } },
+    { name: 'Placas de Daño (Rara)', rarity: 'raro', slot: 'armor', cls: 'caballero', desc: '+2 Ataque Base.', stats: { atk: 2 } },
+    { name: 'Placas de Vida (Rara)', rarity: 'raro', slot: 'armor', cls: 'caballero', desc: '+5 PV Máx y +1 Armadura.', stats: { maxHp: 5, armor: 1 } },
+    { name: 'Cuero de Recurso (Rara)', rarity: 'raro', slot: 'armor', cls: 'cazadora', desc: '+2 Energía Máx y +1 regen Energía.', stats: { maxRes: 2, regenRes: 1 } },
+    { name: 'Cuero de Daño (Rara)', rarity: 'raro', slot: 'armor', cls: 'cazadora', desc: '+2 Ataque Base.', stats: { atk: 2 } },
+    { name: 'Cuero de Vida (Rara)', rarity: 'raro', slot: 'armor', cls: 'cazadora', desc: '+5 PV Máx y +1 Armadura.', stats: { maxHp: 5, armor: 1 } },
+    { name: 'Tela de Recurso (Rara)', rarity: 'raro', slot: 'armor', cls: 'maga', desc: '+2 Maná Máximo.', stats: { maxRes: 2 } },
+    { name: 'Tela de Daño (Rara)', rarity: 'raro', slot: 'armor', cls: 'maga', desc: '+2 daño en hechizos.', stats: { spellDmg: 2 } },
+    { name: 'Tela de Vida (Rara)', rarity: 'raro', slot: 'armor', cls: 'maga', desc: '+5 PV Máx y +2 Escudo por oleada.', stats: { maxHp: 5, startShield: 2 } },
+    { name: 'Mandoble Raro', rarity: 'raro', slot: 'weapon', cls: 'caballero', desc: '+2 Ataque Base.', stats: { atk: 2 } },
+    { name: 'Arco Compuesto Raro', rarity: 'raro', slot: 'weapon', cls: 'cazadora', desc: '+2 Ataque Base.', stats: { atk: 2 } },
+    { name: 'Báculo Arcano Raro', rarity: 'raro', slot: 'weapon', cls: 'maga', desc: '+2 Ataque y +2 daño hechizos.', stats: { atk: 2, spellDmg: 2 } }
+  ],
+  legendario: [
+    { name: 'Hoja de Almas (Legendaria)', rarity: 'legendario', slot: 'weapon', cls: 'caballero', desc: '+3 Ataque; +3 PV y +2 Ira al matar.', stats: { atk: 3, onKillHeal: 3, onKillIra: 2 } },
+    { name: 'Arco Dracónico (Legendario)', rarity: 'legendario', slot: 'weapon', cls: 'cazadora', desc: '+3 Ataque; habilidades cuestan -1 Energía.', stats: { atk: 3, costRed: 1 } },
+    { name: 'Báculo Supremo (Legendario)', rarity: 'legendario', slot: 'weapon', cls: 'maga', desc: '+3 daño mágico y +2 daño en área.', stats: { atk: 2, spellDmg: 3, cleave: 2 } },
+    { name: 'Égida Eterna (Legendaria)', rarity: 'legendario', slot: 'armor', cls: 'caballero', desc: '+8 PV Máx y +2 Armadura.', stats: { maxHp: 8, armor: 2 } },
+    { name: 'Manto de Sombras (Legendario)', rarity: 'legendario', slot: 'armor', cls: 'cazadora', desc: '+7 PV Máx y +2 Energía Máx.', stats: { maxHp: 7, maxRes: 2 } },
+    { name: 'Túnica de Inmunidad (Legendaria)', rarity: 'legendario', slot: 'armor', cls: 'maga', desc: '+7 PV Máx, +2 Maná y +3 Escudo/ronda.', stats: { maxHp: 7, maxRes: 2, roundShield: 3 } }
+  ]
+};
+
+let state = {};
+let customImages = {};
+
+function d6() { return Math.floor(Math.random() * 6) + 1; }
+function d20() { return Math.floor(Math.random() * 20) + 1; }
+
+function log(msg, cls = '') {
+  const box = document.getElementById('combat-log');
+  const div = document.createElement('div');
+  div.className = 'log-entry ' + cls;
+  div.innerHTML = msg;
+  box.prepend(div);
+}
+
+function getHeroBonus(h, stat) {
+  let val = 0;
+  if (h.weapon && h.weapon.stats && h.weapon.stats[stat]) val += h.weapon.stats[stat];
+  if (h.armorItem && h.armorItem.stats && h.armorItem.stats[stat]) val += h.armorItem.stats[stat];
+  return val;
+}
+
+function getHeroMaxHp(h) { return h.maxHp + getHeroBonus(h, 'maxHp'); }
+function getHeroMaxRes(h) { return h.maxRes + getHeroBonus(h, 'maxRes'); }
+function getHeroArmor(h) { return h.armor + getHeroBonus(h, 'armor'); }
+function getHeroAtk(h) { return h.atk + getHeroBonus(h, 'atk'); }
+
+function buildDeck() {
+  let d = [];
+  for (let i = 0; i < 3; i++) SKILL_POOL.forEach(s => d.push({ ...s, uid: Math.random() }));
+  return d.sort(() => Math.random() - 0.5);
+}
+
+function drawCards(n) {
+  for (let i = 0; i < n; i++) {
+    if (state.deck.length === 0) {
+      if (state.discard.length === 0) break;
+      state.deck = state.discard.sort(() => Math.random() - 0.5);
+      state.discard = [];
+      log('🔄 Mazo de habilidades barajado de nuevo.', 'l-blue');
+    }
+    if (state.hand.length < 7) state.hand.push(state.deck.pop());
+  }
+}
+
+function spawnWave() {
+  state.enemies = [];
+  const w = state.wave;
+  let stageText = '';
+  if (w <= 2) {
+    stageText = 'Nivel 1: No-Muertos Básicos';
+    for (let i = 0; i < 2; i++) {
+      const tpl = BESTIARY[1][Math.floor(Math.random() * BESTIARY[1].length)];
+      state.enemies.push({ ...tpl, maxHp: tpl.hp, uid: Math.random() });
+    }
+  } else if (w <= 4) {
+    stageText = 'Nivel 2: Acólitos No-Muertos';
+    const count = w === 3 ? 2 : 3;
+    for (let i = 0; i < count; i++) {
+      const tpl = BESTIARY[2][Math.floor(Math.random() * BESTIARY[2].length)];
+      state.enemies.push({ ...tpl, maxHp: tpl.hp, uid: Math.random() });
+    }
+  } else if (w === 5) {
+    stageText = '⚠️ SUB-JEFE DE MAZMORRA';
+    const boss = BESTIARY.subboss;
+    state.enemies.push({ ...boss, maxHp: boss.hp, uid: Math.random() });
+  } else if (w <= 7) {
+    stageText = 'Nivel 3: Campeones No-Muertos';
+    for (let i = 0; i < 3; i++) {
+      const tpl = BESTIARY[3][Math.floor(Math.random() * BESTIARY[3].length)];
+      state.enemies.push({ ...tpl, maxHp: tpl.hp, uid: Math.random() });
+    }
+  } else {
+    stageText = '👑 JEFE FINAL DE LA FORJA';
+    const boss = BESTIARY.boss;
+    state.enemies.push({ ...boss, maxHp: boss.hp, uid: Math.random(), phase2Triggered: false });
+  }
+  document.getElementById('wave-stage').textContent = stageText;
+  state.selectedEnemy = 0;
+
+  state.heroes.forEach(h => {
+    if (h.hp > 0) {
+      if (h.id === 'caballero') h.res = Math.min(getHeroMaxRes(h), h.res + getHeroBonus(h, 'startIra'));
+      h.shield += getHeroBonus(h, 'startShield');
+    }
+  });
+  log(`🚪 <strong>Sala ${w}</strong>: Aparecen ${state.enemies.map(e => e.name).join(', ')}.`, 'l-gold');
+}
+
+function resetGame() {
+  state = {
+    level: 1,
+    xp: 0,
+    round: 1,
+    wave: 1,
+    heroes: HERO_TEMPLATES.map(h => ({ ...h, shield: 0, acted: false, taunt: false, buffDmg: 0, weapon: null, armorItem: null })),
+    enemies: [],
+    selectedEnemy: 0,
+    deck: buildDeck(),
+    discard: [],
+    hand: [],
+    trapActive: false,
+    pendingLoot: []
+  };
+  document.getElementById('combat-log').innerHTML = '';
+  drawCards(5);
+  spawnWave();
+  render();
+}
+
+function gainXp(amount) {
+  state.xp += amount;
+  log(`✨ Grupo gana <strong>+${amount} XP</strong>.`, 'l-purple');
+  while (state.level < 5 && state.xp >= XP_TABLE[state.level]) {
+    state.level++;
+    log(`🎉 <strong>¡SUBIDA DE NIVEL! Ahora son Nivel ${state.level}</strong> (+3 PV Máx, +1 Recurso Máx, +5 PV curados).`, 'l-gold');
+    state.heroes.forEach(h => {
+      if (h.hp > 0) {
+        h.maxHp += 3;
+        h.maxRes += 1;
+        if (state.level === 3) h.atk += 1;
+        h.hp = Math.min(getHeroMaxHp(h), h.hp + 5);
+        h.res = getHeroMaxRes(h);
+      }
+    });
+  }
+}
+
+function damageEnemy(idx, rawDmg, isMagic, sourceHero) {
+  const e = state.enemies[idx];
+  if (!e) return;
+  let dmg = isMagic ? rawDmg : Math.max(1, rawDmg - e.armor);
+  e.hp -= dmg;
+  log(`⚔️ <strong>${sourceHero.name}</strong> golpea a <strong>${e.name}</strong> por <strong class="l-red">${dmg}</strong> de daño ${isMagic ? '(mágico)' : `(Armadura ${e.armor})`}.`);
+
+  if (e.special === 'lanix' && !e.phase2Triggered && e.hp > 0 && e.hp <= 40) {
+    e.phase2Triggered = true;
+    e.atk += 1;
+    log(`🔥 <strong>¡FASE 2 DE SIR LANIX!</strong> Su ataque sube a ${e.atk} e invoca Acólitos.`, 'l-red');
+    while (state.enemies.length < 3) {
+      const acol = BESTIARY[2][Math.floor(Math.random() * BESTIARY[2].length)];
+      state.enemies.push({ ...acol, maxHp: acol.hp, uid: Math.random() });
+    }
+  }
+
+  if (e.hp <= 0) {
+    log(`💀 <strong>${e.name}</strong> ha sido derrotado.`, 'l-green');
+    if (getHeroBonus(sourceHero, 'onKillHeal') > 0) {
+      sourceHero.hp = Math.min(getHeroMaxHp(sourceHero), sourceHero.hp + 3);
+      sourceHero.res = Math.min(getHeroMaxRes(sourceHero), sourceHero.res + 2);
+      log(`🩸 Hoja de Almas cura +3 PV y +2 Ira a ${sourceHero.name}.`, 'l-purple');
+    }
+    const wasBoss = !!e.isBoss;
+    const xpGain = e.xp;
+    state.enemies.splice(idx, 1);
+    if (state.selectedEnemy >= state.enemies.length) state.selectedEnemy = Math.max(0, state.enemies.length - 1);
+    gainXp(xpGain);
+
+    if (state.enemies.length === 0) {
+      triggerLootPhase(wasBoss);
+    }
+  }
+}
+
+function basicAttack(heroId) {
+  const h = state.heroes.find(x => x.id === heroId);
+  if (!h || h.hp <= 0 || h.acted || state.enemies.length === 0) return;
+  const roll = d6();
+  let bonus = h.buffDmg;
+  h.buffDmg = 0;
+  const total = getHeroAtk(h) + roll + bonus;
+  const isMagic = h.range === 'magic';
+  log(`🎲 ${h.name} tira 1d6 = <strong>${roll}</strong> (Base ${getHeroAtk(h)}${bonus ? '+' + bonus : ''}).`);
+  if (h.id === 'caballero') {
+    h.res = Math.min(getHeroMaxRes(h), h.res + 1);
+  }
+  h.acted = true;
+  damageEnemy(state.selectedEnemy, total, isMagic, h);
+  render();
+}
+
+function swapWithVanguard(rearguardId) {
+  const van = state.heroes.find(x => x.pos === 'vanguard');
+  const ret = state.heroes.find(x => x.id === rearguardId);
+  if (!van || !ret || ret.hp <= 0 || van.acted || ret.acted) return;
+  const oldPos = ret.pos;
+  ret.pos = 'vanguard';
+  van.pos = oldPos;
+  ret.acted = true;
+  van.acted = true;
+  log(`🔄 <strong>Relevo Táctico:</strong> ${ret.name} pasa a Vanguardia y ${van.name} retrocede (ambos pierden su acción).`, 'l-blue');
+  render();
+}
+
+function playCard(handIdx) {
+  const card = state.hand[handIdx];
+  if (!card) return;
+
+  if (card.slot === 'consumable') {
+    const alive = state.heroes.filter(h => h.hp > 0);
+    const target = alive.sort((a, b) => (a.hp / getHeroMaxHp(a)) - (b.hp / getHeroMaxHp(b)))[0];
+    if (!target) return;
+    if (card.effect.heal) {
+      target.hp = Math.min(getHeroMaxHp(target), target.hp + card.effect.heal);
+      log(`🧪 <strong>${card.name}</strong> cura +${card.effect.heal} PV a ${target.name}.`, 'l-green');
+    } else if (card.effect.res) {
+      target.res = Math.min(getHeroMaxRes(target), target.res + card.effect.res);
+      log(`🧪 <strong>${card.name}</strong> restaura +${card.effect.res} ${target.resName} a ${target.name}.`, 'l-blue');
+    } else if (card.effect.shield) {
+      target.shield += card.effect.shield;
+      log(`📜 <strong>${card.name}</strong> otorga +${card.effect.shield} Escudo a ${target.name}.`, 'l-blue');
+    } else if (card.effect.buffDmg) {
+      const attacker = state.heroes.find(h => h.hp > 0 && !h.acted) || target;
+      attacker.buffDmg += card.effect.buffDmg;
+      log(`⚡ <strong>${card.name}</strong> da +${card.effect.buffDmg} daño al próximo ataque de ${attacker.name}.`, 'l-gold');
+    }
+    state.hand.splice(handIdx, 1);
+    render();
+    return;
+  }
+
+  const h = state.heroes.find(x => x.id === card.cls);
+  if (!h || h.hp <= 0 || state.enemies.length === 0) return;
+  const finalCost = Math.max(1, card.cost - getHeroBonus(h, 'costRed'));
+  if (h.res < finalCost) {
+    log(`⚠️ ${h.name} no tiene suficiente ${h.resName} (${finalCost} req).`, 'l-red');
+    return;
+  }
+
+  h.res -= finalCost;
+  state.discard.push(state.hand.splice(handIdx, 1)[0]);
+
+  let dmgBuff = h.buffDmg;
+  h.buffDmg = 0;
+
+  if (card.name === 'Golpe Heroico') {
+    const r = d6();
+    log(`💥 ${h.name} usa <strong>Golpe Heroico</strong> (1d6=${r}).`, 'l-gold');
+    damageEnemy(state.selectedEnemy, getHeroAtk(h) + r + 2 + dmgBuff, false, h);
+  } else if (card.name === '¡Detrás de mí!') {
+    h.shield += 2;
+    h.taunt = true;
+    log(`🛡️ ${h.name} activa <strong>¡Detrás de mí!</strong> (+2 Escudo y provoca ataques).`, 'l-blue');
+  } else if (card.name === 'Disparo Doble') {
+    const r = d6();
+    log(`🏹 ${h.name} usa <strong>Disparo Doble</strong> (1ª flecha 1d6=${r} + 2ª flecha fija 2).`, 'l-gold');
+    const targetIdx = state.selectedEnemy;
+    damageEnemy(targetIdx, getHeroAtk(h) + r + dmgBuff, false, h);
+    if (state.enemies[targetIdx]) damageEnemy(targetIdx, 2, false, h);
+  } else if (card.name === 'Trampa de Espinas') {
+    state.trapActive = true;
+    log(`🪤 ${h.name} coloca una <strong>Trampa de Espinas</strong>.`, 'l-green');
+  } else if (card.name === 'Descarga Arcana') {
+    const spellBonus = getHeroBonus(h, 'spellDmg') + dmgBuff;
+    log(`🔮 ${h.name} lanza <strong>Descarga Arcana</strong>.`, 'l-purple');
+    const cleave = getHeroBonus(h, 'cleave');
+    damageEnemy(state.selectedEnemy, 3 + spellBonus, true, h);
+    if (cleave > 0 && state.enemies.length > 1) {
+      const otherIdx = state.selectedEnemy === 0 ? 1 : 0;
+      damageEnemy(otherIdx, cleave, true, h);
+    }
+  } else if (card.name === 'Escudo de Inmunidad') {
+    const van = state.heroes.find(x => x.pos === 'vanguard' && x.hp > 0) || h;
+    van.shield += 4;
+    log(`✨ ${h.name} lanza <strong>Escudo de Inmunidad</strong> (+4 Escudo a ${van.name}).`, 'l-blue');
+  }
+  render();
+}
+
+function discardForResource(handIdx) {
+  const card = state.hand[handIdx];
+  if (!card) return;
+  const alive = state.heroes.filter(h => h.hp > 0);
+  const target = alive.find(h => h.res < getHeroMaxRes(h)) || alive[0];
+  if (!target) return;
+  const removed = state.hand.splice(handIdx, 1)[0];
+  if (removed.slot !== 'consumable') state.discard.push(removed);
+  target.res = Math.min(getHeroMaxRes(target), target.res + 1);
+  log(`♻️ Descartas <em>${removed.name}</em> → <strong>${target.name}</strong> gana +1 ${target.resName}.`, 'l-blue');
+  render();
+}
+
+function endHeroTurn() {
+  if (state.enemies.length === 0) return;
+  log(`--- <strong>Turno de los Enemigos (Ronda ${state.round})</strong> ---`, 'l-red');
+
+  for (let i = 0; i < state.enemies.length; i++) {
+    const e = state.enemies[i];
+    if (e.hp <= 0) continue;
+
+    if (state.trapActive) {
+      state.trapActive = false;
+      e.hp -= 3;
+      log(`🪤 ¡<strong>Trampa de Espinas</strong> golpea a ${e.name} por 3 de daño y pierde su turno!`, 'l-green');
+      if (e.hp <= 0) {
+        gainXp(e.xp);
+        state.enemies.splice(i, 1);
+        i--;
+        if (state.enemies.length === 0) { triggerLootPhase(!!e.isBoss); render(); return; }
+      }
+      continue;
+    }
+
+    let target = state.heroes.find(h => h.hp > 0 && h.taunt) || state.heroes.find(h => h.pos === 'vanguard' && h.hp > 0);
+    if (e.type !== 'melee' && !state.heroes.some(h => h.hp > 0 && h.taunt)) {
+      const lineRoll = d6();
+      if (lineRoll >= 4) {
+        const rears = state.heroes.filter(h => h.pos !== 'vanguard' && h.hp > 0);
+        if (rears.length === 2) {
+          const sideRoll = d6();
+          target = sideRoll <= 3 ? rears.find(h => h.pos === 'rearguard-l') : rears.find(h => h.pos === 'rearguard-r');
+          log(`🎯 ${e.name} tira línea (${lineRoll}→Retaguardia) y lado (${sideRoll}→${target.name}).`);
+        } else if (rears.length === 1) {
+          target = rears[0];
+        }
+      } else {
+        log(`🎯 ${e.name} tira línea (${lineRoll}→Vanguardia).`);
+      }
+    }
+
+    if (!target) break;
+
+    const atkRoll = d6();
+    const isMagic = e.type === 'magic';
+    const effArmor = Math.max(0, getHeroArmor(target) - (e.pierce || 0));
+    let dmg = isMagic ? (e.atk + atkRoll) : Math.max(1, (e.atk + atkRoll) - effArmor);
+
+    if (target.shield > 0) {
+      const absorbed = Math.min(target.shield, dmg);
+      target.shield -= absorbed;
+      dmg -= absorbed;
+      log(`🛡️ Escudo de ${target.name} absorbe ${absorbed} de daño.`);
+    }
+
+    target.hp -= dmg;
+    log(`👹 <strong>${e.name}</strong> ataca a <strong>${target.name}</strong> (1d6=${atkRoll}) → <strong class="l-red">${dmg} daño</strong>.`);
+
+    if (target.id === 'caballero' && dmg > 0) {
+      target.res = Math.min(getHeroMaxRes(target), target.res + 1);
+    }
+
+    if (e.special === 'lanix' && state.round % 2 === 1) {
+      state.heroes.filter(h => h.pos !== 'vanguard' && h.hp > 0).forEach(rHero => {
+        rHero.hp -= 2;
+        log(`⛓️ <strong>Cadenas de Almas</strong> de Sir Lanix golpea a ${rHero.name} por 2 daño mágico.`, 'l-purple');
+      });
+    }
+
+    if (target.hp <= 0) {
+      target.hp = 0;
+      log(`💔 <strong>¡${target.name} ha caído!</strong>`, 'l-red');
+      if (target.pos === 'vanguard') {
+        const nextVan = state.heroes.find(h => h.hp > 0);
+        if (nextVan) {
+          nextVan.pos = 'vanguard';
+          log(`⚠️ <strong>${nextVan.name}</strong> pasa obligatoriamente a la Vanguardia.`, 'l-gold');
+        }
+      }
+    }
+  }
+
+  const vlad = state.enemies.find(e => e.special === 'vladimir' && e.hp > 0);
+  if (vlad && state.round % 2 === 0 && state.enemies.length < 3) {
+    const baseSkel = BESTIARY[1][Math.floor(Math.random() * BESTIARY[1].length)];
+    const skelName = baseSkel.name.replace('No-Muerto', 'Esqueleto');
+    state.enemies.push({ ...baseSkel, name: skelName, maxHp: baseSkel.hp, uid: Math.random() });
+    log(`💀 <strong>Vladimir</strong> alza a un <strong>${skelName}</strong> en la ronda par.`, 'l-purple');
+  }
+
+  if (state.heroes.every(h => h.hp <= 0)) {
+    log(`☠️ <strong>DERROTA:</strong> Todo el grupo ha caído en la Sala ${state.wave}.`, 'l-red');
+    render();
+    return;
+  }
+
+  state.round++;
+  state.heroes.forEach(h => {
+    h.acted = false;
+    h.taunt = false;
+    if (h.hp > 0) {
+      h.shield = getHeroBonus(h, 'roundShield');
+      if (h.id === 'maga') h.res = getHeroMaxRes(h);
+      if (h.id === 'cazadora') h.res = Math.min(getHeroMaxRes(h), h.res + 2 + getHeroBonus(h, 'regenRes'));
+      if (h.id === 'caballero') h.res = Math.min(getHeroMaxRes(h), h.res + getHeroBonus(h, 'regenRes'));
+    }
+  });
+  drawCards(2);
+  log(`🌅 <strong>Inicio Ronda ${state.round}</strong>: Recursos recargados y +2 cartas robadas.`, 'l-blue');
+  render();
+}
+
+function triggerLootPhase(wasBoss) {
+  let roll = d20();
+  if (!wasBoss) {
+    while (roll === 20) roll = d20();
+  }
+  state.pendingLoot = [];
+  let msg = `Tirada de Botín 1d20 = <strong>${roll}</strong> → `;
+
+  if (wasBoss) {
+    if (roll <= 10) { msg += '1 Botín Común'; state.pendingLoot.push(pickLoot('comun')); }
+    else if (roll <= 15) { msg += '2 Botines Comunes'; state.pendingLoot.push(pickLoot('comun'), pickLoot('comun')); }
+    else if (roll <= 19) { msg += '1 Botín Raro'; state.pendingLoot.push(pickLoot('raro')); }
+    else { msg += '¡20 NATURAL! 1 Botín Legendario'; state.pendingLoot.push(pickLoot('legendario')); }
+  } else {
+    if (roll <= 10) { msg += 'Sin botín en esta sala.'; }
+    else if (roll <= 15) { msg += '1 Botín Común'; state.pendingLoot.push(pickLoot('comun')); }
+    else { msg += '1 Botín Raro'; state.pendingLoot.push(pickLoot('raro')); }
+  }
+
+  log(`🎁 ${msg}`, 'l-gold');
+  document.getElementById('loot-roll-text').innerHTML = msg;
+  renderLootModal();
+  document.getElementById('loot-modal').classList.add('active');
+}
+
+function pickLoot(rarity) {
+  const pool = LOOT_DB[rarity];
+  return { ...pool[Math.floor(Math.random() * pool.length)], uid: Math.random() };
+}
+
+function triggerDisenchant(rarity) {
+  const hpGain = rarity === 'comun' ? 1 : (rarity === 'raro' ? 2 : 3);
+  const resGain = rarity === 'comun' ? 0 : (rarity === 'raro' ? 2 : 3);
+  state.heroes.forEach(h => {
+    if (h.hp > 0) {
+      h.hp = Math.min(getHeroMaxHp(h), h.hp + hpGain);
+      if (resGain > 0) h.res = Math.min(getHeroMaxRes(h), h.res + resGain);
+    }
+  });
+  log(`✨ <strong>Desencantamiento (${rarity.toUpperCase()})</strong>: Grupo recupera +${hpGain} PV${resGain ? ` y +${resGain} Recurso` : ''}.`, 'l-green');
+}
+
+function takeLoot(lootIdx) {
+  const item = state.pendingLoot[lootIdx];
+  if (!item) return;
+
+  if (item.slot === 'consumable') {
+    if (state.hand.length < 7) {
+      state.hand.push(item);
+      log(`🎒 Guardas <strong>${item.name}</strong> en tu mano.`, 'l-green');
+    } else {
+      log(`⚠️ Mano llena (7/7), no puedes guardar el consumible.`, 'l-red');
+      return;
+    }
+  } else {
+    const h = state.heroes.find(x => x.id === item.cls);
+    if (!h) return;
+    if (item.slot === 'weapon') {
+      if (h.weapon) triggerDisenchant(h.weapon.rarity);
+      h.weapon = item;
+    } else {
+      if (h.armorItem) triggerDisenchant(h.armorItem.rarity);
+      h.armorItem = item;
+      h.hp = Math.min(getHeroMaxHp(h), h.hp + (item.stats.maxHp || 0));
+    }
+    log(`🛡️ <strong>${h.name}</strong> equipa <strong>${item.name}</strong>.`, 'l-gold');
+  }
+  state.pendingLoot.splice(lootIdx, 1);
+  renderLootModal();
+  render();
+}
+
+function destroyLoot(lootIdx) {
+  const item = state.pendingLoot[lootIdx];
+  if (!item) return;
+  triggerDisenchant(item.rarity);
+  state.pendingLoot.splice(lootIdx, 1);
+  renderLootModal();
+  render();
+}
+
+function renderLootModal() {
+  const area = document.getElementById('loot-cards-area');
+  if (state.pendingLoot.length === 0) {
+    area.innerHTML = '<p style="font-size:0.85rem;color:#94a3b8">No quedan objetos por repartir.</p>';
+    return;
+  }
+  area.innerHTML = state.pendingLoot.map((item, idx) => `
+    <div class="loot-item r-${item.rarity}">
+      <div style="display:flex;justify-content:space-between;font-weight:700">
+        <span>${item.name}</span>
+        <span style="text-transform:uppercase;font-size:0.7rem">${item.rarity}</span>
+      </div>
+      <div style="font-size:0.78rem;color:#cbd5e1;margin:4px 0">${item.desc} (${item.cls === 'all' ? 'Todos' : item.cls})</div>
+      <div class="actions">
+        <button class="btn-primary" onclick="takeLoot(${idx})">${item.slot === 'consumable' ? 'Guardar en Mano' : 'Equipar'}</button>
+        <button class="btn-danger" onclick="destroyLoot(${idx})">Destruir (Curar Grupo)</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function closeLootAndNextWave() {
+  document.getElementById('loot-modal').classList.remove('active');
+  if (state.wave >= 8) {
+    log(`🏆 <strong>¡VICTORIA TOTAL! Has conquistado La Forja de Almas.</strong>`, 'l-gold');
+    return;
+  }
+  state.wave++;
+  spawnWave();
+  render();
+}
+
+function buildImgHtml(key, imgBase, fallbackIcon) {
+  if (customImages[key]) return `<img src="${customImages[key]}" alt="${key}">`;
+  const exts = ['jpg', 'png', 'jpeg', 'webp'];
+  const src0 = `imagenes/${imgBase}.${exts[0]}`;
+  return `<img src="${src0}" onerror="tryNextExt(this, '${imgBase}', 1, '${fallbackIcon}')" alt="${imgBase}">`;
+}
+
+function tryNextExt(img, base, idx, icon) {
+  const exts = ['jpg', 'png', 'jpeg', 'webp'];
+  if (idx < exts.length) {
+    img.onerror = () => tryNextExt(img, base, idx + 1, icon);
+    img.src = `imagenes/${base}.${exts[idx]}`;
+  } else {
+    img.replaceWith(Object.assign(document.createElement('span'), { className: 'art-fallback', textContent: icon }));
+  }
+}
+
+function uploadCustomImg(key, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => { customImages[key] = e.target.result; render(); };
+  reader.readAsDataURL(file);
+}
+
+function render() {
+  document.getElementById('lvl-label').textContent = `Nivel ${state.level}`;
+  const nextXp = XP_TABLE[state.level];
+  document.getElementById('xp-label').textContent = state.level >= 5 ? 'MÁX' : `${state.xp} / ${nextXp} XP`;
+  const pct = state.level >= 5 ? 100 : Math.min(100, (state.xp / nextXp) * 100);
+  document.getElementById('xp-bar').style.width = pct + '%';
+  document.getElementById('round-num').textContent = state.round;
+  document.getElementById('wave-num').textContent = state.wave;
+
+  const enCont = document.getElementById('enemies-container');
+  enCont.innerHTML = state.enemies.map((e, idx) => `
+    <div class="card enemy-card ${idx === state.selectedEnemy ? 'selected' : ''}" onclick="state.selectedEnemy=${idx};render()">
+      <div class="art-box">
+        ${buildImgHtml(e.imgBase, e.imgBase, e.icon)}
+        <label class="upload-btn" onclick="event.stopPropagation()">📷<input type="file" accept="image/*" hidden onchange="uploadCustomImg('${e.imgBase}', this)"></label>
+      </div>
+      <div class="card-head">
+        <span class="card-name">${e.name}</span>
+        ${e.isBoss ? '<span class="badge badge-boss">JEFE</span>' : ''}
+      </div>
+      <div class="mini-bar">
+        <div class="mini-label"><span>PV</span><span>${e.hp}/${e.maxHp}</span></div>
+        <div class="bar-bg"><div class="bar-fill hp-fill" style="width:${Math.max(0,(e.hp/e.maxHp)*100)}%"></div></div>
+      </div>
+      <div class="stats-grid">
+        <div>⚔️ <strong>${e.atk}+1d6</strong></div>
+        <div>🛡️ <strong>${e.armor}</strong></div>
+        <div>✨ <strong>${e.xp} XP</strong></div>
+      </div>
+      <div style="font-size:0.7rem;color:var(--muted);text-align:center">${e.type === 'melee' ? 'Cuerpo a cuerpo' : (e.type === 'ranged' ? 'Distancia (1d6)' : 'Mágico (ignora arm.)')}</div>
+    </div>
+  `).join('');
+
+  const hCont = document.getElementById('heroes-container');
+  hCont.innerHTML = state.heroes.map(h => {
+    const slotCls = h.pos === 'vanguard' ? 'slot-van' : (h.pos === 'rearguard-l' ? 'slot-ret-l' : 'slot-ret-r');
+    const maxHp = getHeroMaxHp(h);
+    const maxRes = getHeroMaxRes(h);
+    return `
+      <div class="card hero-card ${slotCls} ${h.pos === 'vanguard' ? 'vanguard' : ''} ${h.hp <= 0 ? 'dead' : ''}">
+        <div class="art-box">
+          ${buildImgHtml(h.id, h.imgBase, h.icon)}
+          <label class="upload-btn">📷<input type="file" accept="image/*" hidden onchange="uploadCustomImg('${h.id}', this)"></label>
+        </div>
+        <div class="card-head">
+          <span class="card-name">${h.name}</span>
+          <span class="badge ${h.pos === 'vanguard' ? 'badge-van' : ''}">${h.pos === 'vanguard' ? 'VANGUARDIA' : 'RETAGUARDIA'}</span>
+        </div>
+        <div class="mini-bar">
+          <div class="mini-label"><span>Vida ${h.shield > 0 ? `(+${h.shield} 🛡️)` : ''}</span><span>${h.hp}/${maxHp}</span></div>
+          <div class="bar-bg"><div class="bar-fill hp-fill" style="width:${(h.hp/maxHp)*100}%"></div></div>
+        </div>
+        <div class="mini-bar">
+          <div class="mini-label"><span>${h.resName}</span><span>${h.res}/${maxRes}</span></div>
+          <div class="bar-bg"><div class="bar-fill res-fill" style="width:${(h.res/maxRes)*100}%"></div></div>
+        </div>
+        <div class="stats-grid">
+          <div>⚔️ <strong>${getHeroAtk(h)}+1d6</strong></div>
+          <div>🛡️ <strong>${getHeroArmor(h)}</strong></div>
+          <div>${h.acted ? '✅ Listo' : '⏳ Activo'}</div>
+        </div>
+        <div class="equip-slots">
+          <div class="eq-slot ${h.weapon ? 'r-' + h.weapon.rarity : ''}"><span>🗡️ ${h.weapon ? h.weapon.name : 'Sin Arma'}</span></div>
+          <div class="eq-slot ${h.armorItem ? 'r-' + h.armorItem.rarity : ''}"><span>🦺 ${h.armorItem ? h.armorItem.name : 'Sin Armadura'}</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn-primary" onclick="basicAttack('${h.id}')" ${h.hp <= 0 || h.acted || state.enemies.length === 0 ? 'disabled' : ''}>⚔️ Atacar</button>
+          ${h.pos !== 'vanguard' ? `<button onclick="swapWithVanguard('${h.id}')" ${h.hp <= 0 || h.acted ? 'disabled' : ''}>🔄 Relevo</button>` : ''}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  document.getElementById('hand-count').textContent = state.hand.length;
+  document.getElementById('deck-count').textContent = state.deck.length;
+  const handCont = document.getElementById('hand-container');
+  handCont.innerHTML = state.hand.map((c, idx) => `
+    <div class="skill-card ${c.slot === 'consumable' ? 'item-card' : ''}">
+      <div>
+        <div class="skill-top">
+          <span>${c.name}</span>
+          <span>${c.slot === 'consumable' ? '🧪' : c.cost}</span>
+        </div>
+        <div style="font-size:0.65rem;color:var(--gold);margin-bottom:3px;text-transform:uppercase">${c.slot === 'consumable' ? 'Consumible' : c.cls}</div>
+        <div class="skill-desc">${c.desc}</div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" onclick="playCard(${idx})">Usar</button>
+        <button onclick="discardForResource(${idx})" title="+1 Recurso">+1 Rec</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+resetGame();
+</script>
+</body>
+</html>
