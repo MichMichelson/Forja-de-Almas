@@ -105,26 +105,27 @@
   .modal-box { background: var(--panel); border: 2px solid var(--gold); border-radius: 12px; padding: 18px; max-width: 480px; width: 100%; }
   .modal-box h2 { color: var(--gold); margin-bottom: 8px; font-size: 1.15rem; }
   .loot-item { background: var(--card); border: 1px solid var(--border); padding: 10px; border-radius: 8px; margin: 10px 0; }
-@media (max-width: 768px) {
-    html, body { max-width: 100%; overflow-x: hidden; padding: 4px; }
-    header { padding: 6px 8px; gap: 6px; }
+@media (max-width: 900px) {
+    html, body { width: 100%; max-width: 100%; margin: 0; padding: 4px; }
+    header { padding: 5px 8px; gap: 4px; margin-bottom: 4px; }
     .xp-box { min-width: 100%; max-width: 100%; }
-    .status-pills { width: 100%; justify-content: space-between; flex-wrap: wrap; }
-    .board { grid-template-columns: 1fr; }
-    .enemies-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .status-pills { width: 100%; justify-content: space-between; }
+    .board { display: flex; flex-direction: column; gap: 4px; width: 100%; }
+    .zone { width: 100%; padding: 5px; margin-bottom: 4px; }
+    .enemies-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; }
     .enemy-card { width: 100%; min-width: 0; }
-    .heroes-triangle { grid-template-columns: repeat(3, 1fr); gap: 4px; }
-    .hero-card { min-width: 0; }
-    .art-box, .enemy-card .art-box { height: 56px; }
+    .heroes-triangle { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; }
+    .hero-card { width: 100%; min-width: 0; }
+    .art-box, .enemy-card .art-box { height: 55px; }
     .card { padding: 4px; }
-    .card-name { font-size: 0.7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .badge { font-size: 0.5rem; padding: 1px 3px; }
-    .stats-grid { font-size: 0.6rem; padding: 2px; }
-    .equip-slots { font-size: 0.58rem; }
-    .actions button { flex: 1; padding: 4px 2px; font-size: 0.62rem; }
-    .hand-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; }
+    .card-name { font-size: 0.68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .badge { font-size: 0.48rem; padding: 1px 3px; }
+    .stats-grid { font-size: 0.58rem; padding: 2px; }
+    .equip-slots { font-size: 0.56rem; }
+    .actions button { flex: 1; padding: 4px 2px; font-size: 0.6rem; }
+    .hand-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; width: 100%; }
     .skill-card { width: 100%; }
-    .log-box { height: 220px; }
+    .log-box { height: 260px; width: 100%; }
   }
 </style>
 </head>
